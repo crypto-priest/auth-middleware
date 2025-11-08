@@ -1,0 +1,22 @@
+[package]
+name = "auth-middleware-pkg"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "auth_middleware"
+path = "src/lib.rs"
+
+[dependencies]
+tower = "0.5"
+tokio = { version = "1.28", features = ["full"] }
+http = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+async-trait = "0.1"
+axum = { version = "0.7", optional = true }
+jsonwebtoken = "9.2"
+
+[features]
+default = ["axum"]
+axum = ["dep:axum"]

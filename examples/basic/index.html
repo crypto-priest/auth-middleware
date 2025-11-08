@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JWT Auth Middleware</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Animated background elements */
+        body::before {
+            content: '';
+            position: absolute;
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            top: -200px;
+            right: -200px;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(255,255,255,0.08) 0%, transparent 70%);
+            border-radius: 50%;
+            bottom: -150px;
+            left: -150px;
+            animation: float 15s infinite ease-in-out reverse;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(50px, 50px) scale(1.1); }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 30px;
+            box-shadow:
+                0 20px 60px rgba(0, 0, 0, 0.3),
+                0 0 0 1px rgba(255, 255, 255, 0.2) inset;
+            padding: 50px;
+            max-width: 600px;
+            width: 100%;
+            position: relative;
+            z-index: 1;
+            animation: slideUp 0.6s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 15px;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        h1 {
+            color: #1a1a1a;
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            letter-spacing: -0.5px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+            font-weight: 400;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            background: #f8f9fd;
+            border-radius: 20px;
+            padding: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .section:hover {
+            background: #f0f2ff;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.1);
+        }
+
+        h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 14px 18px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+            background: white;
+            color: #1a1a1a;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .response {
+            margin-top: 20px;
+            padding: 18px;
+            background: white;
+            border-radius: 12px;
+            border: 2px solid #e5e7eb;
+            min-height: 50px;
+            font-size: 14px;
+            color: #666;
+            font-family: 'SF Mono', 'Monaco', 'Courier New', monospace;
+            line-height: 1.6;
+            transition: all 0.3s ease;
+        }
+
+        .response:not(:empty) {
+            border-color: #667eea;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.1);
+        }
+
+        .response pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            color: #333;
+        }
+
+        .token-display {
+            margin-top: 15px;
+            padding: 18px;
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+            animation: slideIn 0.4s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .token-display strong {
+            color: #667eea;
+            display: block;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .token-display code {
+            display: block;
+            word-break: break-all;
+            font-size: 12px;
+            color: #555;
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            font-family: 'SF Mono', 'Monaco', monospace;
+        }
+
+        .success {
+            color: #10b981;
+            animation: successPulse 0.5s ease-out;
+        }
+
+        @keyframes successPulse {
+            0% { transform: scale(0.95); opacity: 0; }
+            50% { transform: scale(1.02); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .error {
+            color: #ef4444;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: blink 2s infinite;
+        }
+
+        .status-indicator.active {
+            background: #10b981;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid #667eea;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .icon {
+            font-size: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🔐</div>
+            <h1>JWT Authentication</h1>
+            <p class="subtitle">Secure API middleware demonstration</p>
+        </div>
+
+        <!-- Login Section -->
+        <div class="section">
+            <h2>
+                <span class="icon">🎫</span>
+                <span>Get Access Token</span>
+                <span class="badge">Step 1</span>
+            </h2>
+            <div class="form-group">
+                <label for="username">Username</label>
+                <input type="text" id="username" placeholder="Enter any username" value="alice">
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter any password" value="secret123">
+            </div>
+            <button onclick="login()">
+                🚀 Generate Token
+            </button>
+            <div class="response" id="loginResponse"></div>
+            <div id="tokenDisplay"></div>
+        </div>
+
+        <!-- Public Endpoint Section -->
+        <div class="section">
+            <h2>
+                <span class="icon">🌍</span>
+                <span>Public Endpoint</span>
+                <span class="badge">No Auth</span>
+            </h2>
+            <button onclick="callPublic()">
+                🔓 Access Public Data
+            </button>
+            <div class="response" id="publicResponse"></div>
+        </div>
+
+        <!-- Protected Endpoint Section -->
+        <div class="section">
+            <h2>
+                <span class="icon">🛡️</span>
+                <span>Protected Endpoint</span>
+                <span class="badge">Auth Required</span>
+            </h2>
+            <div class="form-group">
+                <label for="manualToken">JWT Token (Optional - will use login token if empty)</label>
+                <input type="text" id="manualToken" placeholder="Paste your JWT token here to test manually">
+            </div>
+            <button onclick="callProtected()">
+                🔒 Access Protected Data
+            </button>
+            <div class="response" id="protectedResponse"></div>
+        </div>
+
+        <div class="footer">
+            <span class="status-indicator active"></span>
+            Server: http://localhost:3000
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+        let currentToken = null;
+
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const responseDiv = document.getElementById('loginResponse');
+            const tokenDiv = document.getElementById('tokenDisplay');
+
+            responseDiv.innerHTML = '<span class="loading"></span> Generating token...';
+            tokenDiv.innerHTML = '';
+
+            try {
+                const response = await fetch(`${API_URL}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentToken = data.token;
+                    responseDiv.innerHTML = `<pre class="success">✓ Success! Token generated for user: ${username}</pre>`;
+                    tokenDiv.innerHTML = `
+                        <div class="token-display">
+                            <strong>🎫 Your JWT Token:</strong>
+                            <code>${data.token}</code>
+                        </div>
+                    `;
+                } else {
+                    responseDiv.innerHTML = `<pre class="error">✗ Error: ${JSON.stringify(data, null, 2)}</pre>`;
+                }
+            } catch (error) {
+                responseDiv.innerHTML = `<pre class="error">✗ Connection Error: ${error.message}</pre>`;
+            }
+        }
+
+        async function callPublic() {
+            const responseDiv = document.getElementById('publicResponse');
+            responseDiv.innerHTML = '<span class="loading"></span> Fetching public data...';
+
+            try {
+                const response = await fetch(`${API_URL}/public`);
+                const data = await response.json();
+
+                responseDiv.innerHTML = `<pre class="success">${JSON.stringify(data, null, 2)}</pre>`;
+            } catch (error) {
+                responseDiv.innerHTML = `<pre class="error">✗ Error: ${error.message}</pre>`;
+            }
+        }
+
+        async function callProtected() {
+            const responseDiv = document.getElementById('protectedResponse');
+            responseDiv.innerHTML = '<span class="loading"></span> Accessing protected data...';
+
+            // Check for manual token input first, then fall back to auto token
+            const manualToken = document.getElementById('manualToken').value.trim();
+            const tokenToUse = manualToken || currentToken;
+
+            if (!tokenToUse) {
+                responseDiv.innerHTML = `<pre class="error">✗ No token available. Please login first or paste a token!</pre>`;
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/protected`, {
+                    headers: {
+                        'Authorization': `Bearer ${tokenToUse}`,
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    responseDiv.innerHTML = `<pre class="success">✓ ${JSON.stringify(data, null, 2)}</pre>`;
+                } else {
+                    responseDiv.innerHTML = `<pre class="error">✗ ${JSON.stringify(data, null, 2)}</pre>`;
+                }
+            } catch (error) {
+                responseDiv.innerHTML = `<pre class="error">✗ Error: ${error.message}</pre>`;
+            }
+        }
+
+        // Add enter key support
+        document.getElementById('password').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                login();
+            }
+        });
+    </script>
+</body>
+</html>

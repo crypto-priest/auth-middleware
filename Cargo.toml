@@ -1,0 +1,15 @@
+[package]
+name = "auth-middleware"
+version = "0.1.0"
+edition = "2024"
+
+
+[dependencies]
+
+[workspace]
+members = [
+    "auth-middleware-pkg",
+    "examples/basic"
+]
+
+resolver = "2"
