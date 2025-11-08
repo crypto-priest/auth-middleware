@@ -1,7 +1,14 @@
 [package]
 name = "auth-middleware-pkg"
 version = "0.1.0"
-edition = "2024"
+edition = "2021"
+description = "JWT authentication middleware for Axum with token validation and role-based access control"
+license = "MIT OR Apache-2.0"
+authors = ["Mahavir <mahavir@example.com>"]
+repository = "https://github.com/crypto-priest/auth-middleware"
+keywords = ["jwt", "authentication", "middleware", "axum", "auth"]
+categories = ["authentication", "web-programming"]
+readme = "README.md"
 
 [lib]
 name = "auth_middleware"
